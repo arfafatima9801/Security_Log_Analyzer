@@ -5,6 +5,7 @@ This module does NOT interpret meaning. It only checks structure:
   - correct field count
   - valid timestamp
   - known event type
+  - valid source IP address
   - not blank / not a comment
 
 It returns two lists:
@@ -13,6 +14,8 @@ It returns two lists:
 """
 
 import csv
+import io
+import ipaddress
 import os
 from datetime import datetime
 
@@ -44,6 +47,15 @@ def is_valid_timestamp(s):
         return False
 
 
+def is_valid_ip(value):
+    """Return True for a valid IPv4 or IPv6 address."""
+    try:
+        ipaddress.ip_address(str(value).strip())
+        return True
+    except ValueError:
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Function 2: parse_line
 # ---------------------------------------------------------------------------
@@ -65,8 +77,16 @@ def parse_line(line, line_number):
     if raw.strip().startswith("#"):
         return "bad", {"line": line_number, "raw": raw, "reason": "comment line"}
 
-    # 3. Split by comma
-    fields = [f.strip() for f in raw.split(",")]
+    # 3. Parse as CSV so a quoted message may contain commas safely.
+    try:
+        fields = next(csv.reader(io.StringIO(raw), skipinitialspace=True))
+    except (csv.Error, StopIteration) as error:
+        return "bad", {
+            "line": line_number,
+            "raw": raw,
+            "reason": f"invalid CSV record: {error}",
+        }
+    fields = [field.strip() for field in fields]
 
     # 4. Field count check
     if len(fields) != EXPECTED_FIELD_COUNT:
@@ -95,11 +115,17 @@ def parse_line(line, line_number):
         }
 
     # 7. Required-field emptiness check (message may be empty)
-    if not username or not source_ip:
+    if not username:
+        return "bad", {"line": line_number, "raw": raw, "reason": "missing username"}
+
+    if not source_ip:
+        return "bad", {"line": line_number, "raw": raw, "reason": "missing source_ip"}
+
+    if not is_valid_ip(source_ip):
         return "bad", {
             "line": line_number,
             "raw": raw,
-            "reason": "missing username or source_ip",
+            "reason": f"invalid source_ip: {source_ip!r}",
         }
 
     # Valid — return the raw record (kept as strings; normalizer parses later)
@@ -128,7 +154,7 @@ def parse_file(path):
         return valid_records, bad_records
 
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
             lines = f.readlines()
     except OSError as e:
         bad_records.append({
@@ -138,11 +164,14 @@ def parse_file(path):
         })
         return valid_records, bad_records
 
-    # Skip header if the first non-blank line looks like a header
+    # Skip only the documented CSV header.
     start_index = 0
     if lines:
-        first = lines[0].strip().lower()
-        if first.startswith("timestamp") or "event_type" in first:
+        first_fields = [
+            field.strip().lower()
+            for field in next(csv.reader(io.StringIO(lines[0])), [])
+        ]
+        if first_fields == ["timestamp", "event_type", "username", "source_ip", "message"]:
             start_index = 1
 
     for i in range(start_index, len(lines)):
@@ -166,9 +195,9 @@ def write_error_log(bad_records, path="parser_errors.log"):
         return
 
     try:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("line,reason,raw\n")
+        with open(path, "w", encoding="utf-8", newline="") as f:
             writer = csv.writer(f)
+            writer.writerow(["line", "reason", "raw"])
             for rec in bad_records:
                 writer.writerow([rec["line"], rec["reason"], rec["raw"]])
     except OSError:
