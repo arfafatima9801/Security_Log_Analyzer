@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Log Analyzer Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f6f3fb;color:#24152e;line-height:1.5}
+header{background:linear-gradient(135deg,#24152e,#6d28a8);color:white;padding:32px 22px}
+.wrap{max-width:1180px;margin:auto;padding:22px}
+h1{margin:0 0 8px} h2{color:#4c1d95;margin-top:34px}
+.stats,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.card{background:white;border:1px solid #e4d7f5;border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(76,29,149,.08)}
+.big{font-size:38px;font-weight:bold;color:#6d28a8}
+.pipeline{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.stage{background:white;border:2px solid #c4b5fd;border-radius:13px;padding:12px 14px;font-weight:bold}
+.arrow{color:#6d28a8;font-size:22px}
+button{border:2px solid #c4b5fd;background:white;color:#4c1d95;border-radius:999px;padding:9px 15px;font-weight:bold;cursor:pointer;margin:0 7px 10px 0}
+button.active,button:hover{background:#6d28a8;color:white}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:10px;border-bottom:1px solid #e4d7f5;text-align:left;vertical-align:top}
+th{background:#4c1d95;color:white}
+.high{color:#b00020;font-weight:bold} .medium{color:#a15c00;font-weight:bold}
+code{background:#ede9fe;border-radius:5px;padding:2px 5px;word-break:break-word}
+details{margin-top:8px} summary{cursor:pointer;color:#6d28a8;font-weight:bold}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:16px}
+.scroll{overflow:auto;border-radius:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding:0">
+<h1>Security Log Analyzer Dashboard</h1>
+<p>Evidence-backed alerts generated from <code>data/sample_logs.csv</code>.</p>
+<p>Alerts are indicators for investigation, not proof that an attack happened.</p>
+</div></header>
+<main class="wrap">
+<section class="stats">
+<div class="card"><div class="big">45</div><strong>Valid events</strong></div>
+<div class="card"><div class="big">5</div><strong>Malformed records</strong></div>
+<div class="card"><div class="big">6</div><strong>Alerts generated</strong></div>
+<div class="card"><div class="big">3</div><strong>High severity</strong></div>
+<div class="card"><div class="big">3</div><strong>Medium severity</strong></div>
+</section>
+
+<h2>How the system processed this file</h2>
+<div class="pipeline">
+<span class="stage">Input logs</span><span class="arrow">→</span>
+<span class="stage">Parser</span><span class="arrow">→</span>
+<span class="stage">Normalizer</span><span class="arrow">→</span>
+<span class="stage">5 detection rules</span><span class="arrow">→</span>
+<span class="stage">Alerts</span><span class="arrow">→</span>
+<span class="stage">CSV + dashboard</span>
+</div>
+
+<h2>Detection rules</h2>
+<section class="grid">
+<div class="card"><h3>R1 Repeated failed logins</h3><p>5 failures for one username + IP in 10 minutes.</p><strong>1 alert(s)</strong></div>
+<div class="card"><h3>R2 Success after failures</h3><p>Success after at least 3 failures in 10 minutes.</p><strong>1 alert(s)</strong></div>
+<div class="card"><h3>R3 Privileged account change</h3><p>Account creation or privilege change.</p><strong>2 alert(s)</strong></div>
+<div class="card"><h3>R4 Unusual activity volume</h3><p>More than 20 events from one IP in 5 minutes.</p><strong>1 alert(s)</strong></div>
+<div class="card"><h3>R5 Repeated access denied</h3><p>4 denied events for one username + IP in 10 minutes.</p><strong>1 alert(s)</strong></div>
+</section>
+
+<h2>Alerts</h2>
+<div id="filters">
+<button class="active" data-filter="ALL">All</button>
+<button data-filter="R1">R1</button><button data-filter="R2">R2</button>
+<button data-filter="R3">R3</button><button data-filter="R4">R4</button>
+<button data-filter="R5">R5</button>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Alert</th><th>Time</th><th>Rule</th><th>Severity</th>
+<th>Affected entity</th><th>Reason and evidence</th><th>Status</th></tr></thead>
+<tbody>
+            <tr class="alert-row" data-rule="R1"
+                data-severity="HIGH">
+              <td>ALERT-0001</td>
+              <td>2026-12-01 09:24:00</td>
+              <td><strong>R1</strong><br>
+                  Repeated failed logins</td>
+              <td class="high">
+                  HIGH</td>
+              <td>alice@203.0.113.10</td>
+              <td>5 failed logins for alice@203.0.113.10 within 10 minutes
+                <details><summary>Evidence</summary>
+                  <ul><li>2026-12-01 09:20:00 LOGIN_FAIL alice@203.0.113.10</li><li>2026-12-01 09:21:00 LOGIN_FAIL alice@203.0.113.10</li><li>2026-12-01 09:22:00 LOGIN_FAIL alice@203.0.113.10</li><li>2026-12-01 09:23:00 LOGIN_FAIL alice@203.0.113.10</li><li>2026-12-01 09:24:00 LOGIN_FAIL alice@203.0.113.10</li></ul>
+                </details>
+              </td>
+              <td>NEW</td>
+            </tr>
+            
+            <tr class="alert-row" data-rule="R2"
+                data-severity="HIGH">
+              <td>ALERT-0002</td>
+              <td>2026-12-01 09:34:00</td>
+              <td><strong>R2</strong><br>
+                  Successful login after repeated failures</td>
+              <td class="high">
+                  HIGH</td>
+              <td>bob@203.0.113.11</td>
+              <td>Successful login for bob@203.0.113.11 after 4 failed logins within 10 minutes
+                <details><summary>Evidence</summary>
+                  <ul><li>2026-12-01 09:30:00 LOGIN_FAIL bob@203.0.113.11</li><li>2026-12-01 09:31:00 LOGIN_FAIL bob@203.0.113.11</li><li>2026-12-01 09:32:00 LOGIN_FAIL bob@203.0.113.11</li><li>2026-12-01 09:33:00 LOGIN_FAIL bob@203.0.113.11</li><li>2026-12-01 09:34:00 LOGIN_SUCCESS bob@203.0.113.11</li></ul>
+                </details>
+              </td>
+              <td>NEW</td>
+            </tr>
+            
+            <tr class="alert-row" data-rule="R3"
+                data-severity="MEDIUM">
+              <td>ALERT-0003</td>
+              <td>2026-12-01 09:40:00</td>
+              <td><strong>R3</strong><br>
+                  Privileged account change</td>
+              <td class="medium">
+                  MEDIUM</td>
+              <td>new_intern@192.168.1.5</td>
+              <td>New account created: new_intern@192.168.1.5
+                <details><summary>Evidence</summary>
+                  <ul><li>2026-12-01 09:40:00 ACCOUNT_CREATED new_intern@192.168.1.5</li></ul>
+                </details>
+              </td>
+              <td>NEW</td>
+            </tr>
+            
+            <tr class="alert-row" data-rule="R3"
+                data-severity="HIGH">
+              <td>ALERT-0004</td>
+              <td>2026-12-01 09:41:00</td>
+              <td><strong>R3</strong><br>
+                  Privileged account change</td>
+              <td class="high">
+                  HIGH</td>
+              <td>svc_backup@192.168.1.5</td>
+              <td>Privilege change detected for svc_backup@192.168.1.5
+                <details><summary>Evidence</summary>
+                  <ul><li>2026-12-01 09:41:00 PRIVILEGE_CHANGE svc_backup@192.168.1.5</li></ul>
+                </details>
+              </td>
+              <td>NEW</td>
+            </tr>
+            
+            <tr class="alert-row" data-rule="R5"
+                data-severity="MEDIUM">
+              <td>ALERT-0005</td>
+              <td>2026-12-01 09:53:00</td>
+              <td><strong>R5</strong><br>
+                  Repeated access denied</td>
+              <td class="medium">
+                  MEDIUM</td>
+              <td>carol@192.168.1.30</td>
+              <td>4 access-denied events for carol@192.168.1.30 within 10 minutes
+                <details><summary>Evidence</summary>
+                  <ul><li>2026-12-01 09:50:00 ACCESS_DENIED carol@192.168.1.30</li><li>2026-12-01 09:51:00 ACCESS_DENIED carol@192.168.1.30</li><li>2026-12-01 09:52:00 ACCESS_DENIED carol@192.168.1.30</li><li>2026-12-01 09:53:00 ACCESS_DENIED carol@192.168.1.30</li></ul>
+                </details>
+              </td>
+              <td>NEW</td>
+            </tr>
+            
+            <tr class="alert-row" data-rule="R4"
+                data-severity="MEDIUM">
+              <td>ALERT-0006</td>
+              <td>2026-12-01 10:03:20</td>
+              <td><strong>R4</strong><br>
+                  Unusual activity volume</td>
+              <td class="medium">
+                  MEDIUM</td>
+              <td>203.0.113.50</td>
+              <td>More than 20 events from 203.0.113.50 within 5 minutes
+                <details><summary>Evidence</summary>
+                  <ul><li>2026-12-01 10:00:00 LOGIN_FAIL user01@203.0.113.50</li><li>2026-12-01 10:00:10 LOGIN_FAIL user02@203.0.113.50</li><li>2026-12-01 10:00:20 LOGIN_FAIL user03@203.0.113.50</li><li>2026-12-01 10:00:30 LOGIN_FAIL user04@203.0.113.50</li><li>2026-12-01 10:00:40 LOGIN_FAIL user05@203.0.113.50</li><li>2026-12-01 10:00:50 LOGIN_FAIL user06@203.0.113.50</li><li>2026-12-01 10:01:00 LOGIN_FAIL user07@203.0.113.50</li><li>2026-12-01 10:01:10 LOGIN_FAIL user08@203.0.113.50</li><li>2026-12-01 10:01:20 LOGIN_FAIL user09@203.0.113.50</li><li>2026-12-01 10:01:30 LOGIN_FAIL user10@203.0.113.50</li><li>2026-12-01 10:01:40 LOGIN_FAIL user11@203.0.113.50</li><li>2026-12-01 10:01:50 LOGIN_FAIL user12@203.0.113.50</li><li>2026-12-01 10:02:00 LOGIN_FAIL user13@203.0.113.50</li><li>2026-12-01 10:02:10 LOGIN_FAIL user14@203.0.113.50</li><li>2026-12-01 10:02:20 LOGIN_FAIL user15@203.0.113.50</li><li>2026-12-01 10:02:30 LOGIN_FAIL user16@203.0.113.50</li><li>2026-12-01 10:02:40 LOGIN_FAIL user17@203.0.113.50</li><li>2026-12-01 10:02:50 LOGIN_FAIL user18@203.0.113.50</li><li>2026-12-01 10:03:00 LOGIN_FAIL user19@203.0.113.50</li><li>2026-12-01 10:03:10 LOGIN_FAIL user20@203.0.113.50</li><li>2026-12-01 10:03:20 LOGIN_FAIL user21@203.0.113.50</li></ul>
+                </details>
+              </td>
+              <td>NEW</td>
+            </tr>
+            </tbody>
+</table></div>
+
+<h2>Malformed records</h2>
+<div class="scroll"><table>
+<thead><tr><th>Line</th><th>Reason</th><th>Raw record</th></tr></thead>
+<tbody><tr><td>47</td><td>invalid timestamp: &#x27;2026-13-01 10:10:00&#x27;</td><td><code>2026-13-01 10:10:00,LOGIN_FAIL,henry,192.168.1.40,Invalid month</code></td></tr><tr><td>48</td><td>expected 5 fields, got 4</td><td><code>2026-12-01 10:11:00,LOGIN_FAIL,henry,192.168.1.40</code></td></tr><tr><td>49</td><td>unknown event type: &#x27;UNKNOWN_EVENT&#x27;</td><td><code>2026-12-01 10:12:00,UNKNOWN_EVENT,henry,192.168.1.40,Unknown event</code></td></tr><tr><td>50</td><td>invalid source_ip: &#x27;999.999.999.999&#x27;</td><td><code>2026-12-01 10:13:00,LOGIN_FAIL,henry,999.999.999.999,Invalid IP address</code></td></tr><tr><td>51</td><td>blank line</td><td><code></code></td></tr></tbody>
+</table></div>
+
+<h2>Normalized events</h2>
+<div class="scroll"><table>
+<thead><tr><th>Timestamp</th><th>Event type</th><th>Username</th>
+<th>Source IP</th><th>Message</th></tr></thead>
+<tbody><tr><td>2026-12-01 09:00:00</td><td>LOGIN_SUCCESS</td><td>dave</td><td>192.168.1.20</td><td>Login successful, MFA verified</td></tr><tr><td>2026-12-01 09:02:00</td><td>LOGIN_SUCCESS</td><td>erin</td><td>192.168.1.21</td><td>Login successful</td></tr><tr><td>2026-12-01 09:03:00</td><td>LOGIN_FAIL</td><td>frank</td><td>192.168.1.22</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:04:00</td><td>LOGIN_FAIL</td><td>frank</td><td>192.168.1.22</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:05:00</td><td>LOGIN_SUCCESS</td><td>frank</td><td>192.168.1.22</td><td>Login successful after typing error</td></tr><tr><td>2026-12-01 09:10:00</td><td>LOGIN_FAIL</td><td>grace</td><td>192.168.1.23</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:11:00</td><td>LOGIN_FAIL</td><td>grace</td><td>192.168.1.23</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:12:00</td><td>LOGIN_FAIL</td><td>grace</td><td>192.168.1.23</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:20:00</td><td>LOGIN_FAIL</td><td>alice</td><td>203.0.113.10</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:21:00</td><td>LOGIN_FAIL</td><td>alice</td><td>203.0.113.10</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:22:00</td><td>LOGIN_FAIL</td><td>alice</td><td>203.0.113.10</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:23:00</td><td>LOGIN_FAIL</td><td>alice</td><td>203.0.113.10</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:24:00</td><td>LOGIN_FAIL</td><td>alice</td><td>203.0.113.10</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:30:00</td><td>LOGIN_FAIL</td><td>bob</td><td>203.0.113.11</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:31:00</td><td>LOGIN_FAIL</td><td>bob</td><td>203.0.113.11</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:32:00</td><td>LOGIN_FAIL</td><td>bob</td><td>203.0.113.11</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:33:00</td><td>LOGIN_FAIL</td><td>bob</td><td>203.0.113.11</td><td>Incorrect password</td></tr><tr><td>2026-12-01 09:34:00</td><td>LOGIN_SUCCESS</td><td>bob</td><td>203.0.113.11</td><td>Login successful</td></tr><tr><td>2026-12-01 09:40:00</td><td>ACCOUNT_CREATED</td><td>new_intern</td><td>192.168.1.5</td><td>Account created by administrator</td></tr><tr><td>2026-12-01 09:41:00</td><td>PRIVILEGE_CHANGE</td><td>svc_backup</td><td>192.168.1.5</td><td>Added to administrators group</td></tr><tr><td>2026-12-01 09:50:00</td><td>ACCESS_DENIED</td><td>carol</td><td>192.168.1.30</td><td>Access denied to finance share</td></tr><tr><td>2026-12-01 09:51:00</td><td>ACCESS_DENIED</td><td>carol</td><td>192.168.1.30</td><td>Access denied to finance share</td></tr><tr><td>2026-12-01 09:52:00</td><td>ACCESS_DENIED</td><td>carol</td><td>192.168.1.30</td><td>Access denied to finance share</td></tr><tr><td>2026-12-01 09:53:00</td><td>ACCESS_DENIED</td><td>carol</td><td>192.168.1.30</td><td>Access denied to finance share</td></tr><tr><td>2026-12-01 10:00:00</td><td>LOGIN_FAIL</td><td>user01</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:00:10</td><td>LOGIN_FAIL</td><td>user02</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:00:20</td><td>LOGIN_FAIL</td><td>user03</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:00:30</td><td>LOGIN_FAIL</td><td>user04</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:00:40</td><td>LOGIN_FAIL</td><td>user05</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:00:50</td><td>LOGIN_FAIL</td><td>user06</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:01:00</td><td>LOGIN_FAIL</td><td>user07</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:01:10</td><td>LOGIN_FAIL</td><td>user08</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:01:20</td><td>LOGIN_FAIL</td><td>user09</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:01:30</td><td>LOGIN_FAIL</td><td>user10</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:01:40</td><td>LOGIN_FAIL</td><td>user11</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:01:50</td><td>LOGIN_FAIL</td><td>user12</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:02:00</td><td>LOGIN_FAIL</td><td>user13</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:02:10</td><td>LOGIN_FAIL</td><td>user14</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:02:20</td><td>LOGIN_FAIL</td><td>user15</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:02:30</td><td>LOGIN_FAIL</td><td>user16</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:02:40</td><td>LOGIN_FAIL</td><td>user17</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:02:50</td><td>LOGIN_FAIL</td><td>user18</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:03:00</td><td>LOGIN_FAIL</td><td>user19</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:03:10</td><td>LOGIN_FAIL</td><td>user20</td><td>203.0.113.50</td><td>Incorrect password</td></tr><tr><td>2026-12-01 10:03:20</td><td>LOGIN_FAIL</td><td>user21</td><td>203.0.113.50</td><td>Incorrect password</td></tr></tbody>
+</table></div>
+
+<div class="note"><strong>Reproducibility:</strong> This dashboard was generated
+by the same pipeline that saved <code>output/alerts.csv</code>. Re-running the
+documented command regenerates both outputs from the input log file.</div>
+<script>
+const summary = {"valid_records": 45, "bad_records": 5, "alerts": 6, "severity_counts": {"HIGH": 3, "MEDIUM": 3}, "rule_counts": {"R1": 1, "R2": 1, "R3": 2, "R4": 1, "R5": 1}, "event_counts": {"ACCESS_DENIED": 4, "ACCOUNT_CREATED": 1, "LOGIN_FAIL": 35, "LOGIN_SUCCESS": 4, "PRIVILEGE_CHANGE": 1}};
+document.querySelectorAll('#filters button').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('#filters button').forEach(item =>
+      item.classList.toggle('active', item === button));
+    document.querySelectorAll('.alert-row').forEach(row => {
+      row.style.display =
+        button.dataset.filter === 'ALL' || row.dataset.rule === button.dataset.filter
+          ? '' : 'none';
+    });
+  });
+});
+</script>
+</body>
+</html>
