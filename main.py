@@ -9,6 +9,7 @@ from src.normalizer import normalize_all
 from src.rules import run_all_rules
 from src.alerts import create_alerts
 from src.storage import save_alerts
+from src.dashboard import create_dashboard
 from src.config import CONFIG
 
 
@@ -30,6 +31,12 @@ def parse_arguments():
         help="Path where alerts will be saved"
     )
 
+    parser.add_argument(
+        "--dashboard",
+        default="output/dashboard.html",
+        help="Path where the HTML dashboard will be generated"
+    )
+
     return parser.parse_args()
 
 
@@ -39,6 +46,7 @@ def main():
 
     input_path = Path(args.input)
     output_path = Path(args.output)
+    dashboard_path = Path(args.dashboard)
 
     if not input_path.is_file():
         print(f"Error: Input file not found: {input_path}")
@@ -51,6 +59,7 @@ def main():
     print("=== Security Log Analyzer ===")
     print(f"Input file: {input_path}")
     print(f"Output file: {output_path}")
+    print(f"Dashboard file: {dashboard_path}")
 
     try:
         # Step 1: Read and validate raw records
@@ -75,9 +84,16 @@ def main():
         alerts = create_alerts(matches)
         print(f"Alerts generated: {len(alerts)}")
 
-        # Step 5: Save alerts to the output file
-        print("\n[5/5] Saving alerts...")
+        # Step 5: Save alerts and generate the dashboard report view
+        print("\n[5/5] Saving alerts and generating dashboard...")
         save_alerts(alerts, output_path)
+        create_dashboard(
+            events,
+            bad_records,
+            alerts,
+            dashboard_path,
+            input_path=str(input_path),
+        )
 
         elapsed = time.perf_counter() - start_time
 
@@ -110,6 +126,7 @@ def main():
             print(f"  {rule_id}: {count}")
 
         print(f"\nOutput saved to: {output_path}")
+        print(f"Dashboard saved to: {dashboard_path}")
         print(f"Processing time: {elapsed:.4f} seconds")
         print("Analysis completed.")
 
