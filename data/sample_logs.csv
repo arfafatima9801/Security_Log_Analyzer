@@ -1,0 +1,51 @@
+timestamp,event_type,username,source_ip,message
+2026-12-01 09:00:00,LOGIN_SUCCESS,dave,192.168.1.20,"Login successful, MFA verified"
+2026-12-01 09:02:00,LOGIN_SUCCESS,erin,192.168.1.21,Login successful
+2026-12-01 09:03:00,LOGIN_FAIL,frank,192.168.1.22,Incorrect password
+2026-12-01 09:04:00,LOGIN_FAIL,frank,192.168.1.22,Incorrect password
+2026-12-01 09:05:00,LOGIN_SUCCESS,frank,192.168.1.22,Login successful after typing error
+2026-12-01 09:10:00,LOGIN_FAIL,grace,192.168.1.23,Incorrect password
+2026-12-01 09:11:00,LOGIN_FAIL,grace,192.168.1.23,Incorrect password
+2026-12-01 09:12:00,LOGIN_FAIL,grace,192.168.1.23,Incorrect password
+2026-12-01 09:20:00,LOGIN_FAIL,alice,203.0.113.10,Incorrect password
+2026-12-01 09:21:00,LOGIN_FAIL,alice,203.0.113.10,Incorrect password
+2026-12-01 09:22:00,LOGIN_FAIL,alice,203.0.113.10,Incorrect password
+2026-12-01 09:23:00,LOGIN_FAIL,alice,203.0.113.10,Incorrect password
+2026-12-01 09:24:00,LOGIN_FAIL,alice,203.0.113.10,Incorrect password
+2026-12-01 09:30:00,LOGIN_FAIL,bob,203.0.113.11,Incorrect password
+2026-12-01 09:31:00,LOGIN_FAIL,bob,203.0.113.11,Incorrect password
+2026-12-01 09:32:00,LOGIN_FAIL,bob,203.0.113.11,Incorrect password
+2026-12-01 09:33:00,LOGIN_FAIL,bob,203.0.113.11,Incorrect password
+2026-12-01 09:34:00,LOGIN_SUCCESS,bob,203.0.113.11,Login successful
+2026-12-01 09:40:00,ACCOUNT_CREATED,new_intern,192.168.1.5,Account created by administrator
+2026-12-01 09:41:00,PRIVILEGE_CHANGE,svc_backup,192.168.1.5,Added to administrators group
+2026-12-01 09:50:00,ACCESS_DENIED,carol,192.168.1.30,Access denied to finance share
+2026-12-01 09:51:00,ACCESS_DENIED,carol,192.168.1.30,Access denied to finance share
+2026-12-01 09:52:00,ACCESS_DENIED,carol,192.168.1.30,Access denied to finance share
+2026-12-01 09:53:00,ACCESS_DENIED,carol,192.168.1.30,Access denied to finance share
+2026-12-01 10:00:00,LOGIN_FAIL,user01,203.0.113.50,Incorrect password
+2026-12-01 10:00:10,LOGIN_FAIL,user02,203.0.113.50,Incorrect password
+2026-12-01 10:00:20,LOGIN_FAIL,user03,203.0.113.50,Incorrect password
+2026-12-01 10:00:30,LOGIN_FAIL,user04,203.0.113.50,Incorrect password
+2026-12-01 10:00:40,LOGIN_FAIL,user05,203.0.113.50,Incorrect password
+2026-12-01 10:00:50,LOGIN_FAIL,user06,203.0.113.50,Incorrect password
+2026-12-01 10:01:00,LOGIN_FAIL,user07,203.0.113.50,Incorrect password
+2026-12-01 10:01:10,LOGIN_FAIL,user08,203.0.113.50,Incorrect password
+2026-12-01 10:01:20,LOGIN_FAIL,user09,203.0.113.50,Incorrect password
+2026-12-01 10:01:30,LOGIN_FAIL,user10,203.0.113.50,Incorrect password
+2026-12-01 10:01:40,LOGIN_FAIL,user11,203.0.113.50,Incorrect password
+2026-12-01 10:01:50,LOGIN_FAIL,user12,203.0.113.50,Incorrect password
+2026-12-01 10:02:00,LOGIN_FAIL,user13,203.0.113.50,Incorrect password
+2026-12-01 10:02:10,LOGIN_FAIL,user14,203.0.113.50,Incorrect password
+2026-12-01 10:02:20,LOGIN_FAIL,user15,203.0.113.50,Incorrect password
+2026-12-01 10:02:30,LOGIN_FAIL,user16,203.0.113.50,Incorrect password
+2026-12-01 10:02:40,LOGIN_FAIL,user17,203.0.113.50,Incorrect password
+2026-12-01 10:02:50,LOGIN_FAIL,user18,203.0.113.50,Incorrect password
+2026-12-01 10:03:00,LOGIN_FAIL,user19,203.0.113.50,Incorrect password
+2026-12-01 10:03:10,LOGIN_FAIL,user20,203.0.113.50,Incorrect password
+2026-12-01 10:03:20,LOGIN_FAIL,user21,203.0.113.50,Incorrect password
+2026-13-01 10:10:00,LOGIN_FAIL,henry,192.168.1.40,Invalid month
+2026-12-01 10:11:00,LOGIN_FAIL,henry,192.168.1.40
+2026-12-01 10:12:00,UNKNOWN_EVENT,henry,192.168.1.40,Unknown event
+2026-12-01 10:13:00,LOGIN_FAIL,henry,999.999.999.999,Invalid IP address
+

@@ -1,0 +1,9 @@
+scenario,rule_id,expected_alerts,affected_entity,expected_result
+Normal logins and typing errors,NONE,0,dave/erin/frank/grace,No R1 or R2 alert
+Repeated failed logins,R1,1,alice@203.0.113.10,One HIGH alert at 2026-12-01 09:24:00
+Success after repeated failures,R2,1,bob@203.0.113.11,One HIGH alert at 2026-12-01 09:34:00
+Account creation and privilege change,R3,2,new_intern and svc_backup,Two alerts after Arfa implements R3
+Unusual activity volume,R4,1,203.0.113.50,One MEDIUM alert after Arfa implements R4
+Repeated access denied,R5,1,carol@192.168.1.30,One MEDIUM alert after Arfa implements R5
+Malformed input,PARSER,5,bad_records,Five bad records with reasons and no crash
+Complete sample after all rules,TOTAL,6,all,45 valid events and 6 alerts
