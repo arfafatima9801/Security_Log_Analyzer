@@ -1,11 +1,11 @@
 """Rule-based detection engine.
 
-Hanna's checkpoint contribution implements:
+Checkpoint rules:
 - R1: repeated failed logins
 - R2: successful login after repeated failures
-
-Arfa will add R3 (privileged account change), R4 (unusual activity volume),
-and R5 (repeated access denied) using the same match format.
+- R3: privileged account change
+- R4: unusual activity volume
+- R5: repeated access denied
 
 A match is evidence for investigation. It does not prove that an attack or
 account compromise occurred.
@@ -146,12 +146,132 @@ def rule_r2_success_after_failures(events, config):
     return matches
 
 
-def run_all_rules(events, config):
-    """Run the rules implemented so far and return matches by time.
+def rule_r3_privileged_account_change(events, config):
+    """Detect account creation and privilege changes for review."""
+    matches = []
+    for event in _sorted_events(events):
+        if event["event_type"] == "ACCOUNT_CREATED":
+            matches.append(
+                _match(
+                    "R3",
+                    "Privileged account change",
+                    config.get("r3_account_created_severity", "MEDIUM"),
+                    event,
+                    [event],
+                    f"New account created: {_entity(event)}",
+                )
+            )
+        elif event["event_type"] == "PRIVILEGE_CHANGE":
+            matches.append(
+                _match(
+                    "R3",
+                    "Privileged account change",
+                    config.get("r3_privilege_change_severity", "HIGH"),
+                    event,
+                    [event],
+                    f"Privilege change detected for {_entity(event)}",
+                )
+            )
+    return matches
 
-    R3-R5 are Arfa's assigned checkpoint work and will be added here.
-    """
+
+def rule_r4_unusual_activity_volume(events, config):
+    """Detect more than the configured event count from one source IP."""
+    threshold = int(config["r4_event_threshold"])
+    window = timedelta(minutes=float(config["r4_window_minutes"]))
+    severity = config.get("r4_severity", "MEDIUM")
+
+    grouped = defaultdict(list)
+    for event in _sorted_events(events):
+        grouped[event["source_ip"]].append(event)
+
+    matches = []
+    for source_ip, ip_events in grouped.items():
+        index = 0
+        while index < len(ip_events):
+            start_time = _event_time(ip_events[index])
+            window_events = [
+                event
+                for event in ip_events[index:]
+                if _event_time(event) - start_time <= window
+            ]
+
+            if len(window_events) > threshold:
+                evidence = window_events[: threshold + 1]
+                trigger = evidence[-1]
+                match = _match(
+                    "R4",
+                    "Unusual activity volume",
+                    severity,
+                    trigger,
+                    evidence,
+                    (
+                        f"More than {threshold} events from {source_ip} "
+                        f"within {config['r4_window_minutes']} minutes"
+                    ),
+                )
+                match["username"] = "multiple"
+                match["affected_entity"] = source_ip
+                matches.append(match)
+                index += threshold + 1
+            else:
+                index += 1
+
+    return matches
+
+
+def rule_r5_repeated_access_denied(events, config):
+    """Detect repeated ACCESS_DENIED events for one username + source IP."""
+    threshold = int(config["r5_access_denied_threshold"])
+    window = timedelta(minutes=float(config["r5_window_minutes"]))
+    severity = config.get("r5_severity", "MEDIUM")
+
+    grouped = defaultdict(list)
+    for event in _sorted_events(events):
+        if event["event_type"] == "ACCESS_DENIED":
+            grouped[(event["username"].lower(), event["source_ip"])].append(event)
+
+    matches = []
+    for denied_events in grouped.values():
+        index = 0
+        while index < len(denied_events):
+            start_time = _event_time(denied_events[index])
+            window_events = [
+                event
+                for event in denied_events[index:]
+                if _event_time(event) - start_time <= window
+            ]
+
+            if len(window_events) >= threshold:
+                evidence = window_events[:threshold]
+                trigger = evidence[-1]
+                matches.append(
+                    _match(
+                        "R5",
+                        "Repeated access denied",
+                        severity,
+                        trigger,
+                        evidence,
+                        (
+                            f"{threshold} access-denied events for "
+                            f"{_entity(trigger)} within "
+                            f"{config['r5_window_minutes']} minutes"
+                        ),
+                    )
+                )
+                index += threshold
+            else:
+                index += 1
+
+    return matches
+
+
+def run_all_rules(events, config):
+    """Run all five checkpoint rules and return matches by time."""
     matches = []
     matches.extend(rule_r1_repeated_failed_logins(events, config))
     matches.extend(rule_r2_success_after_failures(events, config))
+    matches.extend(rule_r3_privileged_account_change(events, config))
+    matches.extend(rule_r4_unusual_activity_volume(events, config))
+    matches.extend(rule_r5_repeated_access_denied(events, config))
     return sorted(matches, key=lambda match: (match["timestamp"], match["rule_id"]))

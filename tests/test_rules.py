@@ -62,9 +62,19 @@ class TestLoginRules(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         valid, bad = parse_file(os.path.join(root, "data", "sample_logs.csv"))
         matches = run_all_rules(normalize_all(valid), CONFIG)
+
+        self.assertEqual(len(valid), 45)
         self.assertEqual(len(bad), 5)
-        self.assertEqual([match["rule_id"] for match in matches], ["R1", "R2"])
 
+        rule_counts = {}
+        for match in matches:
+            rule_id = match["rule_id"]
+            rule_counts[rule_id] = rule_counts.get(rule_id, 0) + 1
 
-if __name__ == "__main__":
-    unittest.main()
+        self.assertEqual(rule_counts, {
+            "R1": 1,
+            "R2": 1,
+            "R3": 2,
+            "R4": 1,
+            "R5": 1
+        })
